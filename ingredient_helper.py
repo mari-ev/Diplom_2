@@ -1,4 +1,3 @@
-# helpers/ingredient_helper.py
 import requests
 from config import INGREDIENTS_ENDPOINT
 
@@ -37,7 +36,6 @@ class IngredientHelper:
         sauces = cls.extract_ingredient_ids_by_type("sauce")
         return sauces[:count] if sauces else []
 
-    # helpers/ingredient_helper.py
     @classmethod
     def get_order_creation_scenarios(cls):
         """Возвращает сценарии для тестирования создания заказа. ВАЖНО: На текущий момент API позволяет создавать заказы без авторизации (статус 200)."""
