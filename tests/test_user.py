@@ -1,11 +1,11 @@
 # tests/test_user.py
-# Примечание для reviewer (Эльвиры): по документации API для ошибок регистрации
+# Примечание для reviewer: по документации API для ошибок регистрации
 # ожидается статус 400/409, но реальное поведение API — возврат статуса 403.
 # Тесты написаны под фактическое поведение бэкенда.
 
 import pytest
 import allure
-from helpers import generate_valid_user_data
+from helpers import generate_valid_user_data, generate_update_data
 from data.data import ERROR_MESSAGES, LOGIN_INVALID_SCENARIOS
 from methods.user_methods import UserMethods
 
@@ -14,6 +14,32 @@ from methods.user_methods import UserMethods
 class TestUserCreation:
 
     @allure.story("Создание пользователя")
+    @allure.title("Успешное создание уникального пользователя — корректный ответ API")
+    def test_create_unique_user_success(self):
+        """
+        Сценарий: создать уникального пользователя.
+        Ожидаемое поведение: статус 200, success=True, в ответе есть данные пользователя.
+        """
+        user_data = generate_valid_user_data()
+
+        response = UserMethods.create_user(
+            email=user_data["email"],
+            password=user_data["password"],
+            name=user_data["name"],
+        )
+        data = response.json()
+        created_user = data.get("user", {})
+
+        assert (
+            response.status_code == 200
+            and data.get("success") is True
+            and created_user.get("email") == user_data["email"]
+            and created_user.get("name") == user_data["name"]
+        ), (
+            f"Не удалось успешно создать пользователя: "
+            f"статус={response.status_code}, ответ={data}"
+        )
+
     @allure.title("Попытка создать пользователя с уже существующим email — должна быть ошибка")
     def test_create_user_duplicate_email(self, created_user):
         """
@@ -135,7 +161,6 @@ class TestUserData:
     @allure.story("Получение и обновление данных")
     @allure.title("Обновление нескольких полей пользователя — успешный ответ")
     def test_update_multiple_fields_with_authorization(self, created_user):
-        from helpers import generate_update_data
         new_data = generate_update_data()
 
         update_response = UserMethods.update_user(
@@ -157,7 +182,6 @@ class TestUserData:
     @allure.story("Получение и обновление данных")
     @allure.title("Обновление отдельного поля пользователя — успешный ответ")
     def test_update_single_field_with_authorization(self, created_user, field_to_update):
-        from helpers import generate_update_data
         new_data = generate_update_data()
         payload = {field_to_update: new_data[field_to_update]}
 
@@ -181,7 +205,6 @@ class TestUserData:
     @allure.story("Получение и обновление данных")
     @allure.title("Обновление данных без авторизации — ошибка 401")
     def test_update_user_without_authorization(self, field_to_update):
-        from helpers import generate_update_data
         new_data = generate_update_data()
 
         update_response = UserMethods.update_user(

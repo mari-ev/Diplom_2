@@ -4,37 +4,29 @@ import allure
 from methods.order_methods import OrderMethods
 from ingredient_helper import IngredientHelper
 
-
+@allure.feature("Заказы")
+@allure.story("Создание заказа")
 class TestOrderCreation:
-    @pytest.mark.parametrize(
-        (
-            "test_case",
-            "use_auth",
-            "ingredients",
-            "expected_status",
-            "expected_success",
-            "expected_message"
-        ),
-        IngredientHelper.get_order_creation_scenarios()
-    )
-    def test_create_order(
-        self,
-        test_case,
-        use_auth,
-        ingredients,
-        expected_status,
-        expected_success,
-        expected_message,
-        created_user
-    ):
-        token = created_user["access_token"] if use_auth else None
-        response = OrderMethods.create_order(token=token, ingredients=ingredients)
 
-        # Обработка не‑JSON ответов
-        try:
-            response_json = response.json()
-        except ValueError:
-            response_json = {"success": False, "message": "Invalid JSON response"}
+    @allure.title("Создание заказа: проверка успешных сценариев")
+    @pytest.mark.parametrize(
+        ("test_case", "use_auth", "ingredients", "expected_status", "expected_success"),
+        IngredientHelper.get_order_creation_scenarios_success()
+    )
+    def test_create_order_success(
+        self, test_case, use_auth, ingredients, expected_status, expected_success, created_user
+    ):
+        @allure.step("Подготовка токена авторизации")
+        def prepare_token():
+            return created_user["access_token"] if use_auth else None
+
+        @allure.step("Вызов API: создание заказа")
+        def call_create_order(token, items):
+            return OrderMethods.create_order(token=token, ingredients=items)
+
+        token = prepare_token()
+        response = call_create_order(token, ingredients)
+        response_json = response.json()
 
         assert (
             response.status_code == expected_status
@@ -45,13 +37,38 @@ class TestOrderCreation:
             f"получен статус {response.status_code}/success={response_json.get('success')}"
         )
 
-        if expected_message:
-            assert (
-                response_json.get("message") == expected_message
-            ), (
-                f"Сценарий '{test_case}': ожидаемое сообщение '{expected_message}', "
-                f"получено '{response_json.get('message')}'"
-            )
+
+
+
+    @allure.title("Создание заказа: проверка сценариев с ошибкой")
+    @pytest.mark.parametrize(
+        ("test_case", "use_auth", "ingredients", "expected_status", "expected_success", "expected_message"),
+        IngredientHelper.get_order_creation_scenarios_errors()
+    )
+    def test_create_order_with_error_message(
+        self, test_case, use_auth, ingredients, expected_status, expected_success, expected_message, created_user
+    ):
+        @allure.step("Подготовка токена авторизации")
+        def prepare_token():
+            return created_user["access_token"] if use_auth else None
+
+        @allure.step("Вызов API: создание заказа")
+        def call_create_order(token, items):
+            return OrderMethods.create_order(token=token, ingredients=items)
+
+        token = prepare_token()
+        response = call_create_order(token, ingredients)
+        response_json = response.json()
+
+        assert (
+            response.status_code == expected_status
+            and response_json.get("success") == expected_success
+            and response_json.get("message") == expected_message
+        ), (
+            f"Сценарий '{test_case}' не прошёл: "
+            f"ожидался статус {expected_status}/success={expected_success}/message='{expected_message}', "
+            f"получен статус {response.status_code}/success={response_json.get('success')}/message='{response_json.get('message')}'"
+        )    
 
 
 @allure.feature("Заказы")

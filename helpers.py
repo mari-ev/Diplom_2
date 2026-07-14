@@ -1,4 +1,5 @@
 import requests
+from config import INGREDIENTS_ENDPOINT
 from faker import Faker
 
 fake = Faker()
@@ -37,10 +38,8 @@ def get_update_single_field_scenarios():
     ]
 
 
-
 def get_available_ingredient_ids():
     """Получает ID ингредиентов из API без обработки ошибок."""
-    INGREDIENTS_ENDPOINT = "https://stellarburgers.education-services.ru/api/ingredients"
     response = requests.get(INGREDIENTS_ENDPOINT)
     data = response.json().get("data", [])
     return [item["_id"] for item in data if "_id" in item]
@@ -48,21 +47,3 @@ def get_available_ingredient_ids():
 def generate_invalid_ingredient_hash():
     """Генерирует невалидный хеш ингредиента."""
     return "invalid_hash_" + fake.uuid4()[:8]
-
-def get_order_creation_scenarios():
-    """
-    Возвращает сценарии для тестирования создания заказа согласно документации API.
-    """
-    valid_ids = get_available_ingredient_ids()
-    invalid_hash = generate_invalid_ingredient_hash()
-
-    return [
-        # Сценарий 1: с авторизацией и ингредиентами (успех)
-        ("authorized_with_ingredients", True, valid_ids[:2], 200, True, None),
-        # Сценарий 2: без авторизации
-        ("unauthorized_with_ingredients", False, valid_ids[:2], 401, False, "Authorization required"),
-        # Сценарий 3: с авторизацией, но без ингредиентов
-        ("authorized_no_ingredients", True, [], 400, False, "Ingredient ids must be provided"),
-        # Сценарий 4: с неверным хешем ингредиентов
-        ("authorized_invalid_ingredients", True, [invalid_hash], 500, False, None)
-    ]
